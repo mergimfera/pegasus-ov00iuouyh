@@ -1,0 +1,277 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pegasus</title><meta name="robots" content="noindex,nofollow">
+<script>window.EMBRIK_ONLY='pegasus'</script>
+<script>if(!location.search && !location.hash)history.replaceState(null,'','?ink=f9f0ed&cell=square&gridOpacity=25&pattern=logo&density=143&weight=80&relief=100#all')
+// One page, three tabs. The tab is set before the first paint so nothing from another tab flashes.
+document.documentElement.dataset.tab={brick:'brick',pattern:'pattern'}[new URLSearchParams(location.search).get('tab')]||'pegasus'</script>
+<style>
+/* Layout: a slim header with the three tabs, the stage with its playback bar on the left, and one
+   sidebar on the right that holds every setting of the open tab, grouped into sections. */
+:root{--app:#0d0d0f;--panel:#131315;--line:#ffffff12;--text:#f2f2f3;--dim:#8e8e96;--ctl:#1e1e22;--ctl2:#2a2a30;--on:#f5f5f5;--side:320px;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--app);color:var(--text);font:13px/1.3 "Inter Display",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;grid-template-rows:52px minmax(0,1fr);height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+/* Each tab shows only its own controls: data-for lists the tabs an element belongs to. */
+[data-tab=pegasus] [data-for]:not([data-for~=pegasus]),[data-tab=brick] [data-for]:not([data-for~=brick]),[data-tab=pattern] [data-for]:not([data-for~=pattern]){display:none!important}
+button,select,input,a{font:inherit;color:inherit}
+button,select,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--ctl);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .12s}
+button:hover,select:hover,a:hover{background:var(--ctl2)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true],button[aria-pressed=true]:hover,button[aria-selected=true],button[aria-selected=true]:hover,.white,.white:hover{background:var(--on);color:#111113;font-weight:600}
+.white:hover{background:#dcdcdc}
+button svg{width:15px;height:15px;fill:currentColor;flex:none}
+select{justify-content:flex-start;padding:0 8px;min-width:0}
+output{font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}
+/* Sliders: a hairline track and a small round thumb. */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:18px;margin:0;background:transparent;cursor:pointer;accent-color:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:#ffffff26}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;background:#fff;border:0}
+input[type=range]::-moz-range-track{height:2px;border-radius:2px;background:#ffffff26}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0}
+input[type=range]:disabled{opacity:.35;cursor:default}
+/* Switches. */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:30px;height:18px;margin:0;border-radius:9px;background:#ffffff1f;position:relative;cursor:pointer;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#bdbdc4;transition:transform .15s,background .15s}
+input[type=checkbox]:checked{background:var(--on)}
+input[type=checkbox]:checked::after{transform:translateX(12px);background:#111113}
+input[type=color]{-webkit-appearance:none;appearance:none;width:30px;height:22px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;justify-self:end}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:1px solid #ffffff40;border-radius:6px}
+input[type=color]::-moz-color-swatch{border:1px solid #ffffff40;border-radius:6px}
+/* Header. */
+/* Pegasus-only page: no tabs. Inside the Figma plugin: no header at all. */
+[data-only] #tabs{display:none}
+html[data-embed] body{grid-template-rows:minmax(0,1fr)}html[data-embed] header{display:none}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand strong{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.brand span{color:var(--dim);font-size:12px}
+#tabs{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--ctl)}
+#tabs button{height:28px;padding:0 16px;border-radius:7px;background:transparent;color:var(--dim)}
+#tabs button:hover{color:var(--text)}
+#tabs button[aria-selected=true]{background:var(--on);color:#111113}
+/* Work area. */
+.work{display:grid;grid-template-columns:minmax(0,1fr) var(--side);min-height:0}
+.left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+main{position:relative;margin:12px 12px 0;border-radius:14px;overflow:hidden;background:#a8171e center/cover;min-height:0}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#faceLayer{position:absolute;inset:0;pointer-events:none}
+#status{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 13px;border-radius:20px;background:#0a0a0c99;backdrop-filter:blur(10px);font-size:12px;white-space:nowrap;pointer-events:none}
+/* Playback bar under the stage. */
+.bar{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px 0 14px}
+.bar .round{width:34px;height:34px;padding:0;border-radius:50%;flex:none}
+.bar input[type=range]{flex:1}
+.bar output{min-width:52px}
+.bar select{flex:none}
+.bar .zoom{display:flex;gap:2px}.bar .zoom button{padding:0 9px}#psZoom{min-width:48px}
+#psLoop[aria-pressed=true]{background:var(--ctl);color:var(--text);font-weight:400;box-shadow:inset 0 0 0 1.5px #fff}
+/* Sidebar. */
+#panel{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel);border-left:1px solid var(--line)}
+.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff24 transparent}
+.sec{border-bottom:1px solid var(--line)}
+.sec>summary{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);cursor:pointer;list-style:none;user-select:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-135deg);transition:transform .15s;margin-right:2px}
+.sec[open]>summary::after{transform:rotate(45deg)}
+.sec>summary:hover{color:var(--text)}
+.body{display:grid;gap:10px;padding:0 18px 18px}
+.body>div,.body>span{display:grid;gap:10px}
+.body>span:empty,.body>div:empty{display:none}
+/* A setting: its name, the control, and for sliders the value. */
+#panel label{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;min-height:24px;color:#d6d6da;cursor:pointer}
+#panel label:has(>output){grid-template-columns:84px minmax(0,1fr) 38px}
+#panel label:has(>input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-content:space-between}
+#panel label select{width:100%}
+.body button{width:100%}
+/* Choices: equal buttons in two or three columns. */
+.choices,#surface,#psSurface,#motions,#moves{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.three{grid-template-columns:repeat(3,1fr)}
+.choices button,#surface button,#psSurface button,#motions button,#moves button{padding:0 8px}
+#tour,#oneMove{grid-column:1/-1}
+#oneMove{background:transparent;box-shadow:inset 0 0 0 1px #ffffff2e}#oneMove:hover{background:var(--ctl)}
+#surface button:first-child{grid-column:1/-1}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pixelControls,#snap,#standard{display:grid;gap:10px}
+/* Background swatches. */
+.tools{display:flex!important;flex-wrap:wrap;gap:9px;align-items:center}
+.tools button,#panel .tools label{display:block;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px #ffffff47}
+#panel .tools label{background:conic-gradient(#fa6,#ff7,#5fc,#77f,#fa6);overflow:hidden}
+.tools input{opacity:0;width:100%;height:100%;cursor:pointer}
+.tools button.active{outline:2px solid #fff;outline-offset:2px}
+/* Brick faces: one row per face. */
+#faceList{display:grid;grid-template-columns:48px minmax(0,1fr) 34px 26px 26px;gap:6px 8px;align-items:center}
+.facerow,.facehead{display:contents}
+.facehead span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:center}
+.facehead .t{grid-column:2;text-align:left}.facehead .m{grid-column:3}.facehead .f{grid-column:4}.facehead .c{grid-column:5}
+.facerow b{grid-column:1;font-weight:500;color:#d6d6da}
+.facerow input{grid-column:2;width:100%;min-width:0;height:28px;padding:0 8px;border:0;border-radius:7px;background:var(--ctl);cursor:text}
+.facerow input:hover{background:var(--ctl2)}
+.facerow .fill{grid-column:4}.facerow .type{grid-column:5}
+/* The four faces that roll through the front take text and media; the two ends keep just their fill colour. */
+.facerow.left input,.facerow.right input,.facerow.left .media,.facerow.right .media,.facerow.left .type,.facerow.right .type,#faceList:not(.tints) .facerow.left b,#faceList:not(.tints) .facerow.right b{display:none}
+/* A face's media: a plus to add one; once set, a small copy of it that shows a cross on hover. */
+.facerow .media{grid-column:3;position:relative;width:34px;height:22px;padding:0;border-radius:6px;background:transparent center/cover;outline:1px dashed #ffffff70;outline-offset:-1px;color:var(--dim)}
+.facerow .media::after{content:"+";font-size:15px;line-height:1}
+.facerow .media:hover{background-color:var(--ctl2);color:var(--text)}
+.facerow .media.set{outline:0;box-shadow:inset 0 0 0 1px #ffffff47}
+.facerow .media.set::after{content:"\00d7";position:absolute;inset:0;display:grid;place-items:center;border-radius:6px;background:#000a;color:#fff;opacity:0;transition:opacity .12s}
+.facerow .media.set:hover::after,.facerow .media.set:focus-visible::after{opacity:1}
+.facerow .media:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.swatch{width:26px;height:22px;padding:0;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff47}
+.swatch.auto{box-shadow:none;outline:1px dashed #ffffff70;outline-offset:-1px}
+.swatch[aria-expanded=true]{outline:2px solid #fff;outline-offset:2px}
+#faceList:not(.text) input,#faceList:not(.text) .type,#faceList:not(.text) .t,#faceList:not(.text) .c,#faceList:not(.tints) .swatch,#faceList:not(.tints) .f,#faceList:not(.tints) .c{display:none}
+html:not([data-design=plain]) .swatch.fill{opacity:.35}
+/* The only colours a face or its text can take: automatic and the five brand colours. */
+#brandMenu{position:fixed;z-index:5;display:flex;gap:6px;padding:7px;background:#1c1c20;border-radius:10px;box-shadow:0 0 0 1px #ffffff1f,0 10px 28px #000a}
+#brandMenu button{width:26px;height:26px;padding:0;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff47}
+#brandMenu button.auto{width:auto;padding:0 9px;font-size:12px}
+#brandMenu button[aria-current=true]{outline:2px solid #fff;outline-offset:1px}
+/* Ink: the five brand colours as swatches, no free picker. */
+.inkrow{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;min-height:24px;color:#d6d6da}
+#inkSwatches{display:flex;flex-wrap:wrap;gap:9px}
+#inkSwatches button{width:24px;height:24px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff47}
+#inkSwatches button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+/* Brick: the plain brick still takes an ink colour, so Ink stays while the pattern sliders go. */
+[data-tab=brick] #adjust[hidden]{display:grid!important}[data-tab=brick] #adjust[hidden]>:not(:first-child){display:none!important}
+/* Export, pinned to the foot of the sidebar. */
+.export{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:14px 18px 16px;border-top:1px solid var(--line)}
+.export .white,.export .wide{grid-column:1/-1;height:36px}
+.export .three{grid-column:1/-1;display:grid;gap:6px}
+/* Pattern: the artboard sits on the stage in place of the 3D canvas. */
+#psViewport{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(#2c2c30 .8px,transparent 1px) center/16px 16px,#111113}
+#psCanvas{position:absolute;box-shadow:0 6px 24px #0003}#psCanvas svg{display:block;width:100%;height:100%}
+/* Dialogs. */
+dialog{background:#18181b;color:var(--text);border:0;box-shadow:0 0 0 1px #ffffff1f,0 24px 60px #000c;padding:16px;border-radius:16px;width:min(540px,94vw)}
+dialog::backdrop{background:#000a}
+dialog video,dialog img{display:block;max-height:60vh;max-width:100%;margin:0 auto 12px;border-radius:8px;object-fit:contain}
+dialog div{display:flex;align-items:center;gap:10px}dialog small{color:var(--dim)}
+.push{margin-left:auto}
+#psModal{width:min(360px,94vw);padding:22px}#psModal h2{font-size:17px;font-weight:600;margin:0}
+#psModal label{display:flex;align-items:center;gap:10px;margin:16px 0;color:#d6d6da}#psModal select{flex:1}#psModal small{display:block;margin-bottom:14px}#psDownload{width:100%;height:36px}
+/* Narrow windows: the sidebar goes under the stage and the page scrolls. */
+@media(max-width:900px){:root{--side:280px}}
+@media(max-width:700px){
+ body{height:auto;min-height:100dvh;overflow:auto;grid-template-rows:52px auto}
+ .work{grid-template-columns:minmax(0,1fr)}
+ .left{grid-template-rows:min(62dvh,520px) auto}
+ main{margin:10px 10px 0}
+ #panel{border-left:0;border-top:1px solid var(--line);grid-template-rows:auto auto}
+ .scroll{overflow:visible}
+ header{padding:0 12px;grid-template-columns:auto 1fr}.brand span{display:none}#tabs{justify-self:end}#tabs button{padding:0 11px}
+ .bar{gap:8px;padding:0 10px}.bar output{min-width:44px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header><div class="brand"><strong>Pegasus</strong></div>
+<div id="tabs" role="tablist" aria-label="Creative"><button role="tab" data-tab-to="pegasus">Pegasus</button><button role="tab" data-tab-to="brick">Brick</button><button role="tab" data-tab-to="pattern">Pattern</button></div>
+</header>
+<div class="work">
+<div class="left">
+<main><canvas data-for="pegasus brick"></canvas><canvas id="faceLayer" data-for="brick"></canvas>
+<div id="psViewport" data-for="pattern"><div id="psCanvas"></div></div>
+<div id="status" data-for="pegasus brick">Loading…</div></main>
+<div class="bar" data-for="pegasus brick"><button class="white round" id="play" title="Pause">Ⅱ</button><input aria-label="Animation position" type="range" min="0" max="1000" id="timeline"><output id="clock"></output></div>
+<div class="bar" data-for="pattern"><button class="white round" id="psPlay" title="Play">▶</button><input aria-label="Playback position" type="range" min="0" max="1000" value="0" id="psTime"><output id="psClock"></output><button id="psLoop" aria-pressed="true" title="Play round and round">Loop</button><span class="zoom"><button id="psMinus" title="Zoom out">−</button><button id="psZoom" title="Fit canvas">Fit</button><button id="psPlus" title="Zoom in">+</button></span></div>
+</div>
+<aside id="panel" aria-label="Settings">
+<div class="scroll">
+
+<details class="sec" open data-for="pegasus"><summary>Pose</summary><div class="body">
+<div id="motions" role="group" aria-label="Animation"><button data-pose="fly" aria-pressed="true">Flying</button><button data-pose="run">Running</button><button data-pose="rear">Rearing</button><button data-pose="paw">Paw &amp; flare</button><button data-pose="stand">Standing</button><button data-pose="ledge">Ledge launch</button><button id="tour" aria-pressed="false" title="Play every pose in turn">All poses</button></div>
+</div></details>
+
+<details class="sec" open data-for="pegasus brick"><summary>Playback</summary><div class="body">
+<label title="How fast the animation plays, on screen and in the exported video">Speed<select id="speed"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></label>
+</div></details>
+
+<details class="sec" open data-for="pegasus"><summary>View</summary><div class="body">
+<nav aria-label="View"><button id="side">Side</button><button id="front">Front</button><button id="reset">Reset</button></nav>
+<label><input type="checkbox" checked id="wings">Wings</label>
+<button id="spin">Auto orbit</button>
+</div></details>
+
+<details class="sec" open data-for="brick"><summary>View</summary><div class="body">
+<div class="choices" role="group" aria-label="View"><button data-view="logo" aria-pressed="true" title="The brick as it is drawn in the logomark">Logo view</button><button data-view="front" title="Straight on: the front face only">Front view</button></div>
+</div></details>
+
+<details class="sec" open data-for="brick"><summary>Movement</summary><div class="body">
+<div id="moves" role="group" aria-label="Movement"><button data-move="up" title="Roll upward">Roll up</button><button data-move="left" title="Half turn to the left">Flip left</button><button data-move="right" title="Half turn to the right">Flip right</button><button data-move="mix" aria-pressed="true" title="Roll up and flip right in turn: every face has its turn">Mix</button><button id="oneMove" title="Play a single move, then stop">Play one move</button></div>
+<div id="snap"><label>Snap feel<select id="feel"><option value="soft">Soft</option><option value="firm" selected>Firm</option><option value="bouncy">Bouncy</option></select></label><label title="How close to the logo pose the brick has to be before it pulls in">Snap range<input type="range" id="snapRange" min="0" max="40" value="18"><output id="snapRangeVal"></output></label><label title="How long the brick rests in the logo pose between moves">Hold<input type="range" id="hold" min="0" max="2.5" step="0.1" value="0.7"><output id="holdVal"></output></label></div>
+</div></details>
+
+<details class="sec" open data-for="pegasus brick"><summary>Pattern</summary><div class="body">
+<div id="surface" role="group" aria-label="Pattern">
+<button data-design="plain">Original</button>
+<button data-design="logo"><svg viewBox="0 0 6 6"><path d="M0 1L1 0H3V1H1L0 2ZM3 1L4 0H6V1H4L3 2Z" id="pair"/><use href="#pair" y="2"/><use href="#pair" y="4"/></svg>Logo grid</button>
+<button data-design="shift"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 0h2v16H0z M4 0h2v16H4z M8 0h2v16H8z M12 0h2v16h-2z M16 7Q7 7 5 16H16Z"/></svg>Shift</button>
+<button data-design="mix">Logo + Shift</button>
+<button data-design="pixel"><svg viewBox="0 0 16 16"><path d="M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h7v7H9z"/></svg>Pixel grid</button>
+</div>
+<label hidden><input type="checkbox" checked id="rock">Rock</label>
+<div id="standard" data-for="pegasus"><label>Style<select id="style" aria-label="Style"><option>White cutout</option><option selected>Clay</option><option>Silhouette</option></select></label><label>Line width<input type="range" id="lines" min="0.5" step="0.1" max="4" value="1.6"></label></div>
+<div id="adjust" hidden>
+<div class="inkrow" title="Brand colours only"><span>Ink</span><div id="inkSwatches" role="group" aria-label="Ink colour"></div><input id="ink" type="hidden" value="#f9f0ed"></div>
+<label>Density<input type="range" min="8" max="300" id="density"><output id="densityVal"></output></label>
+<label><span id="weightTitle">Weight</span><input type="range" min="10" max="100" id="weight"><output id="weightVal"></output></label>
+<label>Shading<input type="range" min="0" max="200" id="relief"><output id="reliefVal"></output></label>
+<div id="pixelControls" hidden><label><input type="checkbox" id="graph" checked>Grid lines</label><label>Grid opacity<input type="range" id="gridOpacity" min="0" max="100" value="25" aria-label="Grid opacity"><output id="gridOpacityVal" for="gridOpacity">25%</output></label><label>Cell<select id="cell"><option value="square">Square</option><option value="logo">Logo</option><option value="shift">Shift</option></select></label></div>
+<label id="blendSize">Shift area<input type="range" min="10" max="95" id="coverage"><output id="coverageVal"></output></label>
+<label id="rotateLines">Angle<input type="range" min="-90" max="90" id="angle"><output id="angleVal"></output></label>
+</div>
+<label id="lockLabel" title="Pattern grows and shrinks with the horse when you zoom"><input type="checkbox" checked id="lockPattern">Lock pattern</label>
+</div></details>
+
+<details class="sec" open data-for="brick"><summary>Faces</summary><div class="body">
+<label title="Optional text on the four faces that roll through the front"><input type="checkbox" id="faces">Face text</label>
+<label title="Pick the colour of each face and of its text"><input type="checkbox" id="tints">Face colours</label>
+<div id="faceList" title="Each face is named by where it sits in the logo pose. Front, Top, Back and Bottom take text or media; the two ends, Left and Right, do not. Fill is the colour of a face (Original brick only) and Type the colour of its text; both pick from the brand colours."><div class="facehead"><span class="t">Text</span><span class="m">Media</span><span class="f">Fill</span><span class="c">Type</span></div></div>
+<div id="faceRow" hidden><label>Typeface<select id="faceFont"><option value="display">Ashcroft</option><option value="ui">Inter Display</option></select></label></div>
+<div id="tintRow" hidden><button id="tintReset" title="Every face and text back to automatic">Reset colours</button></div>
+<input id="mediaFile" hidden type="file" accept="image/*,video/*">
+</div></details>
+
+<details class="sec" open data-for="pegasus brick"><summary>Effects</summary><div class="body">
+<label id="bloomControl">Bloom<input type="range" min="0" max="100" value="0" id="bloom"><output id="bloomVal" for="bloom">Off</output></label>
+</div></details>
+
+<details class="sec" open data-for="pattern"><summary>Pattern</summary><div class="body">
+<div id="psSurface" role="group" aria-label="Pattern">
+<button id="psLogo"><svg viewBox="0 0 6 6"><use href="#pair"/><use href="#pair" y="2"/><use href="#pair" y="4"/></svg>Logo grid</button>
+<button id="psShift"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 0h2v16H0z M4 0h2v16H4z M8 0h2v16H8z M12 0h2v16h-2z M16 7Q7 7 5 16H16Z"/></svg>Shift</button>
+</div>
+<label>Canvas<select id="psSize" aria-label="Canvas size"></select></label>
+<div id="psAdjust"><label>Ink<input id="psInk" type="color" value="#faf0ed"></label><button id="psSwap" title="Swap the ink and background colours">Swap ink and background</button></div>
+</div></details>
+
+<details class="sec" open data-for="pattern"><summary>Geometry</summary><div class="body">
+<span id="psGeometry"></span><span id="psOverlay"></span><span id="psPresets"></span>
+</div></details>
+
+<details class="sec" open data-for="pattern"><summary>Motion</summary><div class="body">
+<label>Effect<select id="psEffect"></select></label><span id="psMotion"></span>
+</div></details>
+
+<details class="sec" open><summary>Background</summary><div class="body">
+<div class="tools"><label title="Custom colour"><input id="color" type="color" value="#a8171e" aria-label="Custom background colour"></label></div>
+<button id="photo">Add image</button><input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
+</div></details>
+
+</div>
+<div class="export">
+<div class="three" data-for="pattern"><button id="psUndo" title="Undo">Undo</button><button id="psRedo" title="Redo">Redo</button><button id="psReset">Reset</button></div>
+<button class="white" id="save" data-for="pegasus brick">Export PNG</button><button id="svg" data-for="pegasus brick">Export SVG</button><button id="video" data-for="pegasus brick">Export video</button>
+<button class="white" id="psExport" data-for="pattern">Export</button>
+</div>
+</aside>
+</div>
+<div id="brandMenu" role="menu" aria-label="Brand colours" hidden></div>
+<dialog id="preview"><img id="png" alt="Transparent PNG"><video id="clip" controls loop muted playsinline hidden></video><div><small id="dimensions"></small><a class="white push" id="download" download="Pegasus-3D.png">Download PNG</a><button id="closePreview">Close</button></div></dialog>
+<dialog id="psModal"><div><h2>Export pattern</h2><button class="push" id="psClose">Close</button></div>
+<label>Format<select id="psFormat"><option>SVG</option><option>PNG</option><option>Animated SVG</option></select></label>
+<label><input type="checkbox" id="psClear">Transparent background</label>
+<small id="psNote"></small><button id="psDownload" class="white">Download</button></dialog>
+<script src="athletic.js?v=tool21"></script></html>
